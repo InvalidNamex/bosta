@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 
@@ -181,5 +182,64 @@ CREATE TABLE IF NOT EXISTS meter_procedures (
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  // --- Backup & Restore ---
+
+  /// Get the path to the database file
+  Future<String> getDatabasePath() async {
+    final dbPath = await getDatabasesPath();
+    return join(dbPath, 'bosta.db');
+  }
+
+  /// Backup the database to the specified path
+  Future<void> backupDatabase(String destinationPath) async {
+    // Close the database connection before copying
+    final db = await instance.database;
+    await db.close();
+    _database = null;
+
+    try {
+      final sourcePath = await getDatabasePath();
+      final sourceFile = File(sourcePath);
+
+      if (await sourceFile.exists()) {
+        await sourceFile.copy(destinationPath);
+      } else {
+        throw Exception('Database file not found');
+      }
+    } finally {
+      // Reopen the database
+      _database = await _initDB('bosta.db');
+    }
+  }
+
+  /// Restore the database from the specified backup file
+  Future<void> restoreDatabase(String backupPath) async {
+    // Close the database connection before restoring
+    final db = await instance.database;
+    await db.close();
+    _database = null;
+
+    try {
+      final backupFile = File(backupPath);
+      final destinationPath = await getDatabasePath();
+
+      if (await backupFile.exists()) {
+        // Delete existing database
+        final existingDb = File(destinationPath);
+        if (await existingDb.exists()) {
+          await existingDb.delete();
+        }
+
+        // Copy backup to database location
+        await backupFile.copy(destinationPath);
+      } else {
+        throw Exception('Backup file not found');
+      }
+    } finally {
+      // Reopen the database
+      _database = await _initDB('bosta.db');
+    }
   }
 }

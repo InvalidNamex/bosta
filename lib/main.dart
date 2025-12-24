@@ -6,6 +6,7 @@ import 'core/theme/app_theme.dart';
 import 'features/home/bloc/home_bloc.dart';
 import 'features/procedures/bloc/procedures_bloc.dart';
 import 'features/settings/bloc/theme_bloc.dart';
+import 'features/reports/bloc/reports_bloc.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'dart:io';
 
@@ -38,6 +39,7 @@ class BostaApp extends StatelessWidget {
           create: (context) =>
               HomeBloc(databaseHelper: dbHelper)..add(CheckDatabaseStatus()),
         ),
+        BlocProvider(create: (context) => ReportsBloc()),
       ],
       child: BlocBuilder<ThemeBloc, ThemeState>(
         builder: (context, state) {
